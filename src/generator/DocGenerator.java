@@ -3,7 +3,10 @@ package generator;
 import annotations.ClassInfo;
 import annotations.ConstructorInfo;
 import annotations.FieldInfo;
+import annotations.Getter;
 import annotations.MethodInfo;
+import annotations.Param;
+import annotations.Setter;
 
 import java.io.FileWriter;
 import java.io.IOException;
@@ -12,6 +15,7 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.Parameter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -133,7 +137,8 @@ public class DocGenerator {
             md.append("**Descripción:** ").append(info.description()).append("\n\n");
             md.append("**Modificadores:** `").append(getModifiers(ctor.getModifiers())).append("`\n\n");
 
-            buildParamsTable(md, info.params(), ctor.getParameterTypes());
+            // Leer @Param de cada parámetro del constructor
+            buildParamsTableFromReflection(md, ctor.getParameters());
 
             md.append("\n");
         }
@@ -147,15 +152,19 @@ public class DocGenerator {
 
         for (Method method : methods) {
             MethodInfo info = method.getAnnotation(MethodInfo.class);
+            Getter getter   = method.getAnnotation(Getter.class);
+            Setter setter   = method.getAnnotation(Setter.class);
 
             md.append("### `").append(method.getName()).append("`\n\n");
             md.append("`").append(buildMethodSignature(method)).append("`\n\n");
 
-            if (info.isGetter()) {
-                md.append("> Getter del atributo `").append(info.fieldName()).append("`\n\n");
+            // Mostrar si es getter (@Getter independiente)
+            if (getter != null) {
+                md.append("> Getter del atributo `").append(getter.fieldName()).append("`\n\n");
             }
-            if (info.isSetter()) {
-                md.append("> Setter del atributo `").append(info.fieldName()).append("`\n\n");
+            // Mostrar si es setter (@Setter independiente)
+            if (setter != null) {
+                md.append("> Setter del atributo `").append(setter.fieldName()).append("`\n\n");
             }
             if (info.isOverridden()) {
                 md.append("> Sobreescribe método de `").append(info.overriddenFrom()).append("`\n\n");
@@ -170,18 +179,41 @@ public class DocGenerator {
 
             md.append("\n");
 
-            buildParamsTable(md, info.params(), method.getParameterTypes());
+            // Leer @Param de cada parámetro del método
+            buildParamsTableFromReflection(md, method.getParameters());
 
             md.append("\n");
         }
     }
 
+    // Lee @Param de cada Parameter usando reflexión
+    private void buildParamsTableFromReflection(StringBuilder md, Parameter[] parameters) {
+        if (parameters.length == 0) return;
+
+        md.append("**Parámetros:**\n\n");
+        md.append("| # | Nombre | Tipo | Descripción |\n");
+        md.append("|---|--------|------|-------------|\n");
+
+        for (int i = 0; i < parameters.length; i++) {
+            Parameter param = parameters[i];
+            Param annotation = param.getAnnotation(Param.class);
+
+            String name = annotation != null ? annotation.name() : param.getName();
+            String desc = annotation != null ? annotation.description() : "";
+
+            md.append("| ").append(i + 1)
+              .append(" | `").append(name).append("`")
+              .append(" | `").append(param.getType().getSimpleName()).append("`")
+              .append(" | ").append(desc)
+              .append(" |\n");
+        }
+        md.append("\n");
+    }
+
     private List<Field> getAnnotatedFields() {
         List<Field> result = new ArrayList<>();
         for (Field f : clazz.getDeclaredFields()) {
-            if (f.isAnnotationPresent(FieldInfo.class)) {
-                result.add(f);
-            }
+            if (f.isAnnotationPresent(FieldInfo.class)) result.add(f);
         }
         return result;
     }
@@ -189,9 +221,7 @@ public class DocGenerator {
     private List<Constructor<?>> getAnnotatedConstructors() {
         List<Constructor<?>> result = new ArrayList<>();
         for (Constructor<?> c : clazz.getDeclaredConstructors()) {
-            if (c.isAnnotationPresent(ConstructorInfo.class)) {
-                result.add(c);
-            }
+            if (c.isAnnotationPresent(ConstructorInfo.class)) result.add(c);
         }
         return result;
     }
@@ -199,41 +229,9 @@ public class DocGenerator {
     private List<Method> getAnnotatedMethods() {
         List<Method> result = new ArrayList<>();
         for (Method m : clazz.getDeclaredMethods()) {
-            if (m.isAnnotationPresent(MethodInfo.class)) {
-                result.add(m);
-            }
+            if (m.isAnnotationPresent(MethodInfo.class)) result.add(m);
         }
         return result;
-    }
-
-    private void buildParamsTable(StringBuilder md, String[] descriptions, Class<?>[] types) {
-        if (types.length == 0) return;
-
-        md.append("**Parámetros:**\n\n");
-        md.append("| # | Nombre | Tipo | Descripción |\n");
-        md.append("|---|--------|------|-------------|\n");
-
-        for (int i = 0; i < types.length; i++) {
-            String paramName = "param" + (i + 1);
-            String paramDesc = "";
-
-            if (i < descriptions.length) {
-                String[] parts = descriptions[i].split(":", 2);
-                if (parts.length == 2) {
-                    paramName = parts[0].trim();
-                    paramDesc = parts[1].trim();
-                } else {
-                    paramDesc = descriptions[i].trim();
-                }
-            }
-
-            md.append("| ").append(i + 1)
-              .append(" | `").append(paramName).append("`")
-              .append(" | `").append(types[i].getSimpleName()).append("`")
-              .append(" | ").append(paramDesc)
-              .append(" |\n");
-        }
-        md.append("\n");
     }
 
     private String buildMethodSignature(Method m) {
@@ -241,7 +239,6 @@ public class DocGenerator {
         sig.append(getModifiers(m.getModifiers())).append(" ");
         sig.append(m.getReturnType().getSimpleName()).append(" ");
         sig.append(m.getName()).append("(");
-
         Class<?>[] params = m.getParameterTypes();
         for (int i = 0; i < params.length; i++) {
             sig.append(params[i].getSimpleName());

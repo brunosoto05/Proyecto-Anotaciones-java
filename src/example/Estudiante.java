@@ -3,7 +3,10 @@ package example;
 import annotations.ClassInfo;
 import annotations.ConstructorInfo;
 import annotations.FieldInfo;
+import annotations.Getter;
 import annotations.MethodInfo;
+import annotations.Param;
+import annotations.Setter;
 
 @ClassInfo(
     name        = "Estudiante",
@@ -44,16 +47,15 @@ public class Estudiante extends Persona {
     }
 
     @ConstructorInfo(
-        description = "Constructor completo. Inicializa todos los atributos del estudiante.",
-        params = {
-            "id:Identificador único del estudiante.",
-            "nombre:Nombre completo del estudiante.",
-            "carrera:Carrera universitaria del estudiante.",
-            "promedio:Promedio académico inicial.",
-            "creditos:Créditos acumulados al momento del registro."
-        }
+        description = "Constructor completo. Inicializa todos los atributos del estudiante."
     )
-    public Estudiante(int id, String nombre, String carrera, double promedio, int creditos) {
+    public Estudiante(
+        @Param(name = "id",       description = "Identificador único del estudiante.")       int id,
+        @Param(name = "nombre",   description = "Nombre completo del estudiante.")           String nombre,
+        @Param(name = "carrera",  description = "Carrera universitaria del estudiante.")     String carrera,
+        @Param(name = "promedio", description = "Promedio académico inicial.")               double promedio,
+        @Param(name = "creditos", description = "Créditos acumulados al momento del registro.") int creditos
+    ) {
         this.id       = id;
         this.nombre   = nombre;
         this.carrera  = carrera;
@@ -63,91 +65,86 @@ public class Estudiante extends Persona {
 
     @MethodInfo(
         description       = "Obtiene el identificador único del estudiante.",
-        returnDescription = "El id del estudiante como entero.",
-        isGetter          = true,
-        fieldName         = "id"
+        returnDescription = "El id del estudiante como entero."
     )
+    @Getter(fieldName = "id")
     public int getId() {
         return id;
     }
 
     @MethodInfo(
         description       = "Obtiene el nombre completo del estudiante.",
-        returnDescription = "El nombre del estudiante como String.",
-        isGetter          = true,
-        fieldName         = "nombre"
+        returnDescription = "El nombre del estudiante como String."
     )
+    @Getter(fieldName = "nombre")
     public String getNombre() {
         return nombre;
     }
 
     @MethodInfo(
         description       = "Obtiene la carrera universitaria del estudiante.",
-        returnDescription = "La carrera del estudiante como String.",
-        isGetter          = true,
-        fieldName         = "carrera"
+        returnDescription = "La carrera del estudiante como String."
     )
+    @Getter(fieldName = "carrera")
     public String getCarrera() {
         return carrera;
     }
 
     @MethodInfo(
         description       = "Obtiene el promedio académico del estudiante.",
-        returnDescription = "El promedio como double en escala de 0 a 100.",
-        isGetter          = true,
-        fieldName         = "promedio"
+        returnDescription = "El promedio como double en escala de 0 a 100."
     )
+    @Getter(fieldName = "promedio")
     public double getPromedio() {
         return promedio;
     }
 
     @MethodInfo(
         description       = "Obtiene los créditos acumulados del estudiante.",
-        returnDescription = "El número de créditos como entero.",
-        isGetter          = true,
-        fieldName         = "creditos"
+        returnDescription = "El número de créditos como entero."
     )
+    @Getter(fieldName = "creditos")
     public int getCreditos() {
         return creditos;
     }
 
     @MethodInfo(
-        description = "Actualiza el nombre del estudiante.",
-        params      = { "nombre:Nuevo nombre completo del estudiante." },
-        isSetter    = true,
-        fieldName   = "nombre"
+        description = "Actualiza el nombre del estudiante."
     )
-    public void setNombre(String nombre) {
+    @Setter(fieldName = "nombre")
+    public void setNombre(
+        @Param(name = "nombre", description = "Nuevo nombre completo del estudiante.") String nombre
+    ) {
         this.nombre = nombre;
     }
 
     @MethodInfo(
-        description = "Actualiza la carrera del estudiante.",
-        params      = { "carrera:Nueva carrera universitaria del estudiante." },
-        isSetter    = true,
-        fieldName   = "carrera"
+        description = "Actualiza la carrera del estudiante."
     )
-    public void setCarrera(String carrera) {
+    @Setter(fieldName = "carrera")
+    public void setCarrera(
+        @Param(name = "carrera", description = "Nueva carrera universitaria del estudiante.") String carrera
+    ) {
         this.carrera = carrera;
     }
 
     @MethodInfo(
-        description = "Actualiza el promedio académico del estudiante.",
-        params      = { "promedio:Nuevo valor del promedio (0 a 100)." },
-        isSetter    = true,
-        fieldName   = "promedio"
+        description = "Actualiza el promedio académico del estudiante."
     )
-    public void setPromedio(double promedio) {
+    @Setter(fieldName = "promedio")
+    public void setPromedio(
+        @Param(name = "promedio", description = "Nuevo valor del promedio (0 a 100).") double promedio
+    ) {
         this.promedio = promedio;
     }
 
     @MethodInfo(
-        description = "Actualiza los créditos acumulados del estudiante.",
-        params      = { "creditos:Nuevo número de créditos acumulados." },
-        isSetter    = true,
-        fieldName   = "creditos"
+        description = "Actualiza los créditos acumulados del estudiante."
     )
-    public void setCreditos(int creditos) {
+    @Setter(fieldName = "creditos")
+    public void setCreditos(
+        @Param(name = "creditos", description = "Nuevo número de créditos acumulados.") int creditos
+    ) {
         this.creditos = creditos;
     }
 
@@ -172,10 +169,11 @@ public class Estudiante extends Persona {
 
     @MethodInfo(
         description       = "Agrega créditos al total acumulado del estudiante.",
-        params            = { "nuevosCreditos:Cantidad de créditos a agregar al total actual." },
         returnDescription = "El nuevo total de créditos después de la suma."
     )
-    public int agregarCreditos(int nuevosCreditos) {
+    public int agregarCreditos(
+        @Param(name = "nuevosCreditos", description = "Cantidad de créditos a agregar al total actual.") int nuevosCreditos
+    ) {
         this.creditos += nuevosCreditos;
         return this.creditos;
     }
@@ -188,7 +186,7 @@ public class Estudiante extends Persona {
     )
     @Override
     public String toString() {
-        return "Estudiante{" + "id="        + id        + ", nombre='" + nombre    + '\'' + ", carrera='"+ carrera   + '\'' + ", promedio=" + promedio + ", creditos=" + creditos + '}';
+        return "Estudiante{" + "id=" + id + ", nombre='" + nombre + '\'' + ", carrera='" + carrera + '\'' + ", promedio=" + promedio + ", creditos=" + creditos + '}';
     }
 
     @MethodInfo(
@@ -202,4 +200,3 @@ public class Estudiante extends Persona {
         System.out.println("Hola, soy " + nombre + " y estudio " + carrera + ".");
     }
 }
-
